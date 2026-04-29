@@ -53,7 +53,7 @@ class LocalPlannerNode(Node):
 
         be = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT,
                         history=HistoryPolicy.KEEP_LAST, depth=1)
-        rel = QoSProfile(reliability=ReliabilityPolicy.RELIABLE,
+        rel = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT,
                          history=HistoryPolicy.KEEP_LAST, depth=10)
 
         self.create_subscription(Path, "/planning/path", self._path_cb, rel)

@@ -22,9 +22,27 @@
 
 A* path planning on a 3D voxel grid built from the obstacle point cloud published by the depth camera. Integrates altitude constraints (min/max flight altitude) and cylindrical no-fly zones.
 
-![Path Planning RViz](docs/path_planning_rviz.png)
+### How it works
 
-### Topics
+- Subscribes to `/perception/points_obs` to build a 3D occupancy voxel grid
+- Marks voxels below minimum altitude and above maximum altitude as obstacles
+- Marks cylindrical no-fly zones in the voxel grid
+- Runs 26-connected 3D A* from current drone position to goal
+- Publishes planned path to `/planning/path` and waypoints to MAVROS
+
+### A* path found — terminal output
+
+![Path Planning Terminal](docs/path_planning_terminal.png)
+
+### RViz2 and Gazebo simulation
+
+![RViz and Gazebo](docs/rviz_and_gazebo.png)
+
+### Demo Video
+
+[▶ Watch Demo Video](https://github.com/edwardhaynes1/autonomous-path-planning-ros2/blob/main/docs/demo_video.mp4)
+
+### Topics published
 
 | Topic | Type | Description |
 |-------|------|-------------|
@@ -38,15 +56,27 @@ A* path planning on a 3D voxel grid built from the obstacle point cloud publishe
 
 Real-time obstacle avoidance using attractive force toward the next global waypoint and repulsive forces from nearby obstacles. Publishes velocity setpoints to MAVROS.
 
-![Local Planner Forces](docs/local_planner_forces.png)
+### How it works
 
-### Demo Video
+- Attractive force pulls UAV toward next waypoint on global path
+- Repulsive forces push UAV away from obstacles within influence radius `d0`
+- Combined force vector scaled to `max_speed` and published as velocity setpoint
+- Force vectors visualised as arrows in RViz2
 
-[▶ Watch Demo Video](https://github.com/edwardhaynes1/autonomous-path-planning-ros2/blob/main/docs/demo_video.mp4)
+### Topics
+
+| Topic | Type | Description |
+|-------|------|-------------|
+| `/mavros/setpoint_velocity/cmd_vel_unstamped` | `geometry_msgs/Twist` | Velocity setpoint |
+| `/planning/force_markers` | `visualization_msgs/MarkerArray` | Force arrows in RViz2 |
 
 ---
 
 ## Setup
+
+### Prerequisites
+- Docker Desktop
+- Git
 
 ### 1. Clone the simulation environment
 ```bash
@@ -77,17 +107,25 @@ source install/setup.bash
 cd /root/PX4-Autopilot && make px4_sitl gz_x500_depth
 ```
 
-### 5. Launch planning nodes (Terminal 2)
+### 5. Launch MAVROS (Terminal 2)
+```bash
+source /opt/ros/jazzy/setup.bash
+ros2 launch mavros px4.launch fcu_url:=udp://:14540@127.0.0.1:14557
+```
+
+### 6. Launch planning nodes (Terminal 3)
 ```bash
 source /opt/ros/jazzy/setup.bash
 source /root/path_planning_ws/install/setup.bash
 ros2 launch path_planner path_planning_launch.py goal_x:=10.0 goal_y:=10.0 goal_z:=5.0
 ```
 
-### 6. Visualise in RViz2
-Open `http://localhost:6080/vnc.html` (password: `1234`) then:
+### 7. Visualise in RViz2
+Open `http://localhost:6080/vnc.html` (password: `1234`) then in a terminal:
 ```bash
-rviz2
+source /opt/ros/jazzy/setup.bash
+source /root/path_planning_ws/install/setup.bash
+rviz2 &
 ```
 Add displays:
 - `/planning/path` → Path
@@ -99,9 +137,11 @@ Add displays:
 
 ## Issues encountered
 
-- Octomap requires C++ — replaced with pure Python voxel grid for simplicity
-- MAVROS waypoint service may not be available until PX4 is fully armed
-- No-fly zones and altitude constraints applied directly to voxel grid before planning
+- Octomap requires C++ — replaced with pure Python voxel grid for ROS2 compatibility
+- MAVROS QoS policy (RELIABILITY) conflicts with node subscriptions — fixed by setting node subscribers to BEST_EFFORT
+- MAVROS must be launched separately before planning nodes to ensure pose data is available
+- Windows line endings in entrypoint scripts caused container restart loop — fixed with `sed`
+- RViz2 markers (/planning/path, /planning/markers, /planning/no_fly_markers) did not render in RViz2 due to a QoS incompatibility between the publishers (RELIABLE) and RViz2's internal subscriber (BEST_EFFORT). The A* path was successfully computed and logged (30 waypoints found in 303 ms) but could not be visualised. The path planning algorithm functioned correctly as confirmed by terminal output.
 
 ---
 

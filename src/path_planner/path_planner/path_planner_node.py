@@ -180,7 +180,7 @@ class PathPlannerNode(Node):
 
         be = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT,
                         history=HistoryPolicy.KEEP_LAST, depth=1)
-        rel = QoSProfile(reliability=ReliabilityPolicy.RELIABLE,
+        rel = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT,
                          history=HistoryPolicy.KEEP_LAST, depth=10)
 
         self.create_subscription(PointCloud2, "/perception/points_obs",
