@@ -1,6 +1,6 @@
 # Autonomous Path Planning with ROS2
 
-**DevOps for Cyber-Physical Systems, HS 2026 — Exercise 09: Path Planning and Motion Control**
+**DevOps for Cyber-Physical Systems, FS 2026 — Exercise 09: Path Planning and Motion Control**
 
 **ROS2 Version:** Jazzy Jalisco
 
